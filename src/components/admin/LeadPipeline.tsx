@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Stage } from "@/lib/content";
-import { lostReasons } from "@/lib/options";
-import { moveLeadStage } from "@/app/admin/leads/actions";
+import { lostReasons, plans } from "@/lib/options";
+import { moveLeadStage, type MoveDetails } from "@/app/admin/leads/actions";
 
 type LeadCard = { id: string; name: string; email: string; phone: string | null; interest: string | null;
   created_at: string; follow_up_at: string | null; tour_at: string | null; won_plan: string | null; won_value: number | null };
@@ -23,6 +23,7 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pendingLost, setPendingLost] = useState<{ id: string; name: string; reason: string } | null>(null);
+  const [pendingDetails, setPendingDetails] = useState<{ id: string; name: string; stage: "tour_scheduled" | "won"; tourAt: string; plan: string; value: string } | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number; name: string } | null>(null);
   const pointer = useRef<{ id: string; pointerId: number; x: number; y: number; name: string; moved: boolean } | null>(null);
   const removePointerListeners = useRef<(() => void) | null>(null);
@@ -31,16 +32,18 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
 
   useEffect(() => () => removePointerListeners.current?.(), []);
 
-  function move(id: string, target: Stage, lostReason?: string) {
+  function move(id: string, target: Stage, lostReason?: string, details?: MoveDetails) {
     if (savingId) return;
     const source = columns.find(column => column.leads.some(lead => lead.id === id));
     const lead = source?.leads.find(item => item.id === id);
     if (!source || !lead || source.stage === target) return;
     // Some stages need details first: ask for the lost reason here, send the rest to the lead page.
     if (target === "lost" && !lostReason) { setError(""); setPendingLost({ id, name: lead.name, reason: "" }); return; }
-    if (target === "tour_scheduled" && !lead.tour_at) { router.push(`/admin/leads/${id}?error=need_tour`); return; }
-    if (target === "won" && !(lead.won_plan && Number(lead.won_value) > 0)) { router.push(`/admin/leads/${id}?error=need_won`); return; }
+    // Ask for the missing tour time or deal details right here instead of sending people to the lead page.
+    if (target === "tour_scheduled" && !lead.tour_at && !details?.tourAt) { setError(""); setPendingLost(null); setPendingDetails({ id, name: lead.name, stage: target, tourAt: "", plan: "", value: "" }); return; }
+    if (target === "won" && !(lead.won_plan && Number(lead.won_value) > 0) && !details?.wonPlan) { setError(""); setPendingLost(null); setPendingDetails({ id, name: lead.name, stage: target, tourAt: "", plan: lead.interest && (plans as readonly string[]).includes(lead.interest) ? lead.interest : "", value: "" }); return; }
     setPendingLost(null);
+    setPendingDetails(null);
     const before = columns;
     setError("");
     setSavingId(id);
@@ -50,7 +53,7 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
       return column;
     }));
     startTransition(async () => {
-      try { await moveLeadStage(id, target, lostReason); router.refresh(); }
+      try { await moveLeadStage(id, target, lostReason, details); router.refresh(); }
       catch (cause) {
         setColumns(before);
         setError(cause instanceof Error ? cause.message : "Could not move the lead. Please try again.");
@@ -124,6 +127,18 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
         {lostReasons.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
       <div className="admin-row" style={{ marginTop: 12, marginBottom: 0 }}><button className="admin-button" disabled={!pendingLost.reason} onClick={() => move(pendingLost.id, "lost", pendingLost.reason)}>Mark as lost</button>
         <button className="admin-button admin-button-outline" onClick={() => setPendingLost(null)}>Cancel</button></div></div>}
+    {pendingDetails && <div className="crm-lost-panel" role="group" aria-label={pendingDetails.stage === "won" ? "Deal details" : "Tour details"}>
+      {pendingDetails.stage === "tour_scheduled"
+        ? <label>When is {pendingDetails.name}&apos;s tour?<input type="datetime-local" value={pendingDetails.tourAt} onChange={event => setPendingDetails({ ...pendingDetails, tourAt: event.target.value })} /></label>
+        : <div className="admin-row" style={{ gap: 12, alignItems: "end", flexWrap: "wrap" }}>
+          <label>Plan {pendingDetails.name} took<select value={pendingDetails.plan} onChange={event => setPendingDetails({ ...pendingDetails, plan: event.target.value })}><option value="">Choose a plan</option>
+            {plans.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label>Monthly value (₹)<input type="number" min="1" inputMode="numeric" value={pendingDetails.value} onChange={event => setPendingDetails({ ...pendingDetails, value: event.target.value })} /></label></div>}
+      <div className="admin-row" style={{ marginTop: 12, marginBottom: 0 }}>
+        <button className="admin-button" disabled={pendingDetails.stage === "tour_scheduled" ? !pendingDetails.tourAt : !pendingDetails.plan || !(Number(pendingDetails.value) > 0)}
+          onClick={() => move(pendingDetails.id, pendingDetails.stage, undefined, pendingDetails.stage === "tour_scheduled" ? { tourAt: pendingDetails.tourAt } : { wonPlan: pendingDetails.plan, wonValue: Number(pendingDetails.value) })}>
+          {pendingDetails.stage === "won" ? "Mark as won" : "Schedule tour"}</button>
+        <button className="admin-button admin-button-outline" onClick={() => setPendingDetails(null)}>Cancel</button></div></div>}
     <div className="admin-pipeline" aria-label="Lead pipeline">{columns.map(column => <section
       className={`admin-pipeline-column${overStage === column.stage ? " is-drop-target" : ""}`}
       key={column.stage}

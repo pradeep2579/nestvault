@@ -85,7 +85,9 @@ export async function addNote(formData: FormData) {
   redirect(`/admin/leads/${leadId}?saved=1`);
 }
 
-export async function moveLeadStage(id: string, stage: string, lostReason?: string) {
+export type MoveDetails = { tourAt?: string; wonPlan?: string; wonValue?: number };
+
+export async function moveLeadStage(id: string, stage: string, lostReason?: string, details: MoveDetails = {}) {
   const current = await requireActor();
   if (!uuid.test(id) || !stages.includes(stage as typeof stages[number])) throw new Error("Invalid lead or stage");
   const client = db();
@@ -93,15 +95,30 @@ export async function moveLeadStage(id: string, stage: string, lostReason?: stri
   if (readError || !lead) throw new Error("This lead could not be found. Refresh the board.");
   if (lead.stage === stage) return;
   const reason = stage === "lost" && lostReason && (lostReasons as readonly string[]).includes(lostReason) ? lostReason : null;
-  const missing = stageRequirement(stage, { tour_at: lead.tour_at, lost_reason: reason, won_plan: lead.won_plan, won_value: lead.won_value });
+  // Details typed on the board (tour time, plan and value) count as much as ones already saved on the lead.
+  let tourAt: string | null = lead.tour_at;
+  if (stage === "tour_scheduled" && details.tourAt) {
+    const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(details.tourAt) ? Date.parse(`${details.tourAt}+05:30`) : NaN;
+    if (!Number.isFinite(timestamp)) throw new Error("That tour date and time is not valid.");
+    tourAt = new Date(timestamp).toISOString();
+  }
+  let wonPlan: string | null = lead.won_plan, wonValue: number | null = lead.won_value;
+  if (stage === "won" && (details.wonPlan || details.wonValue)) {
+    if (!details.wonPlan || !(plans as readonly string[]).includes(details.wonPlan)) throw new Error("Choose the plan this lead took.");
+    wonPlan = details.wonPlan; wonValue = Number(details.wonValue);
+  }
+  const missing = stageRequirement(stage, { tour_at: tourAt, lost_reason: reason, won_plan: wonPlan, won_value: wonValue });
   if (missing) throw new Error(`${missing.message} Open the lead to fill it in.`);
   const now = new Date().toISOString();
   const { data: updated, error } = await client.from("leads").update({ stage, lost_reason: reason, updated_at: now,
+    ...(stage === "tour_scheduled" ? { tour_at: tourAt } : {}), ...(stage === "won" ? { won_plan: wonPlan, won_value: wonValue } : {}),
     first_contacted_at: lead.first_contacted_at || (stage !== "new" ? now : null),
     tour_completed_at: lead.tour_completed_at || (stage === "tour_completed" ? now : null) })
     .eq("id", id).eq("stage", lead.stage).select("id").maybeSingle();
   if (error || !updated) throw new Error("The lead changed while you were moving it. Refresh the board.");
   await logActivity(client, id, current.id, "stage", `Stage: ${label(lead.stage)} → ${label(stage)}${reason ? ` (${reason})` : ""}`);
+  if (stage === "tour_scheduled" && tourAt && tourAt !== lead.tour_at) await logActivity(client, id, current.id, "tour", `Tour set for ${istDateTime(tourAt)}`);
+  if (stage === "won" && wonPlan && (wonPlan !== lead.won_plan || Number(wonValue) !== Number(lead.won_value))) await logActivity(client, id, current.id, "deal", `Deal: ${wonPlan}, ₹${Number(wonValue).toLocaleString("en-IN")}/month`);
   revalidatePath("/admin/leads");
   revalidatePath(`/admin/leads/${id}`);
 }
