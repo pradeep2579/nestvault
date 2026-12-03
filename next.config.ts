@@ -8,6 +8,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Admin pages are rendered per request. Reusing a page visited in the last 30 seconds makes switching
+  // between admin sections instant; saving anything revalidates and refreshes it straight away.
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.supabase.co" }],
   },
