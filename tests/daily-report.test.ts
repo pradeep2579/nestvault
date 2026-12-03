@@ -34,8 +34,9 @@ describe("summarizeDay", () => {
   it("formats a WhatsApp message and link", () => {
     const text = formatReportMessage(summarizeDay("2026-12-03", { newLeads: 0, followUps: 0, open: 0, wonValues: {}, stageEvents: [] }));
     expect(text).toContain("Converted: 0");
-    expect(whatsappLink("a b", "+91 98765-43210")).toBe("https://wa.me/919876543210?text=a%20b");
-    expect(whatsappLink("x")).toBe("https://wa.me/?text=x");
+    expect(whatsappLink("a b", "+91 98765-43210")).toBe("https://api.whatsapp.com/send?phone=919876543210&text=a%20b");
+    expect(whatsappLink("x")).toBe("https://api.whatsapp.com/send?text=x");
+    expect(whatsappLink("📊\nok", "919876543210")).toContain("text=%F0%9F%93%8A%0Aok");
     expect(reportRecipients("919876543210, 12")).toEqual(["919876543210"]);
   });
 });

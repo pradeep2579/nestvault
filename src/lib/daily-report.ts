@@ -61,10 +61,11 @@ export function formatReportMessage(report: DailyReport) {
   return lines.join("\n");
 }
 
-// Digits only. With no number, wa.me lets the person pick who to send it to.
+// Digits only. With no number, WhatsApp lets the person pick who to send it to.
+// api.whatsapp.com is used on purpose: the wa.me short link redirects and replaces every emoji with "�".
 export function whatsappLink(text: string, number?: string | null) {
   const digits = (number || "").replace(/\D/g, "");
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  return `https://api.whatsapp.com/send?${digits ? `phone=${digits}&` : ""}text=${encodeURIComponent(text)}`;
 }
 
 export function reportRecipients(value: string | undefined) {
