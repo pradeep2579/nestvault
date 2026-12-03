@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase";
 import { requirePageActor } from "@/lib/admin-page";
 import { leadsQuery } from "@/lib/lead-queries";
 import { istDate, istDateTime } from "@/lib/format";
+import { getDailyReport, todayIST } from "@/lib/daily-report";
 
 export default async function Dashboard() {
   const current = await requirePageActor();
@@ -10,6 +11,7 @@ export default async function Dashboard() {
   const now = new Date();
   const draftsQuery = client.from("posts").select("id", { count: "exact", head: true }).eq("status", "draft");
   const scheduledQuery = client.from("posts").select("id", { count: "exact", head: true }).eq("status", "scheduled").gt("published_at", now.toISOString());
+  const todayReport = await getDailyReport(client, todayIST()).catch(() => null);
   const [{ count: leads }, { count: open }, { count: posts }, { count: due }, { count: untouched }, { count: unassigned },
     { data: tours }, { data: dueList }, { data: newest }, { data: activity }, { count: drafts }, { count: scheduled }] = await Promise.all([
     client.from("leads").select("id", { count: "exact", head: true }).eq("is_test", false),
@@ -41,6 +43,12 @@ export default async function Dashboard() {
       <Link href="/admin/leads" className="admin-card admin-stat"><span className="admin-stat-top">02 <span aria-hidden="true">↗</span></span><strong>{open ?? 0}</strong><span>Open leads</span><small>Ready for your next follow-up</small></Link>
       <Link href="/admin/blog" className="admin-card admin-stat"><span className="admin-stat-top">03 <span aria-hidden="true">↗</span></span><strong>{posts ?? 0}</strong><span>Published articles</span><small>Ideas live on your website</small></Link>
     </div>
+    {todayReport && <section className="admin-card" style={{ marginBottom: "1.5rem" }}><p className="admin-eyebrow">TODAY SO FAR</p>
+      <div className="crm-cards" style={{ marginTop: 12 }}>
+        <div className="crm-card"><span>New enquiries</span><strong>{todayReport.newLeads}</strong></div>
+        <div className="crm-card"><span>Converted</span><strong>{todayReport.converted}</strong></div>
+        <div className="crm-card"><span>Not converted</span><strong>{todayReport.lost}</strong></div></div>
+      <p style={{ marginTop: 12 }}><Link className="admin-link" href="/admin/report">Open daily report & send to WhatsApp →</Link></p></section>}
     <section className="admin-card" style={{ marginBottom: "1.5rem" }}><p className="admin-eyebrow">NEEDS ATTENTION</p>
       <div className="crm-cards" style={{ marginTop: 12 }}>{attention.map(item => <Link key={item.href} href={item.href} className={`admin-card crm-card${item.n ? " is-alert" : ""}`}>
         <span>{item.title}</span><strong>{item.n}</strong><small>{item.n ? item.hint : "All clear"}</small></Link>)}</div></section>
