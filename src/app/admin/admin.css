@@ -110,7 +110,7 @@ a.admin-card:hover{transform:translateY(-3px);box-shadow:0 17px 30px #05165017}
 .admin-pipeline-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
 .admin-pipeline-heading strong{color:var(--navy);font:700 1.2rem Georgia,serif}
 .admin-pipeline-items{display:grid;align-content:start;gap:9px;min-height:110px}
-.admin-pipeline-lead{position:relative;display:grid;gap:7px;padding:13px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 4px 10px #05165008;cursor:grab}
+.admin-pipeline-lead{position:relative;display:grid;gap:7px;padding:13px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 4px 10px #05165008;cursor:grab;user-select:none;-webkit-user-select:none}
 .admin-pipeline-lead:hover{border-color:var(--gold);box-shadow:0 8px 18px #05165015}
 .admin-pipeline-lead.is-dragging{opacity:.45;cursor:grabbing}
 .admin-drag-handle{position:absolute;right:9px;top:7px;padding:5px 7px;color:var(--navy)!important;font-size:.9rem!important;font-weight:700;letter-spacing:2px;line-height:1;cursor:grab;touch-action:none;user-select:none}

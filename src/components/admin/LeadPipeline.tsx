@@ -26,6 +26,7 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
   const [ghost, setGhost] = useState<{ x: number; y: number; name: string } | null>(null);
   const pointer = useRef<{ id: string; pointerId: number; x: number; y: number; name: string; moved: boolean } | null>(null);
   const removePointerListeners = useRef<(() => void) | null>(null);
+  const justDragged = useRef(false);
   const [, startTransition] = useTransition();
 
   useEffect(() => () => removePointerListeners.current?.(), []);
@@ -66,7 +67,8 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
   function pointerDown(event: PointerEvent<HTMLElement>, lead: LeadCard) {
     if (savingId || pointer.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     const target = event.target as HTMLElement;
-    if (target.closest("a, select") || (event.pointerType === "touch" && !target.closest(".admin-drag-handle"))) return;
+    // Mouse users can grab the card anywhere, name included; a plain click on the name still opens the lead.
+    if (target.closest("select") || (event.pointerType === "touch" && !target.closest(".admin-drag-handle"))) return;
     event.preventDefault();
     pointer.current = { id: lead.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, name: lead.name, moved: false };
     setError("");
@@ -104,6 +106,7 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
     const current = pointer.current;
     if (!current) return;
     const target = !cancelled && current.moved ? stageAt(x, y) : null;
+    if (current.moved) { justDragged.current = true; setTimeout(() => { justDragged.current = false; }, 0); }
     pointer.current = null;
     removePointerListeners.current?.();
     removePointerListeners.current = null;
@@ -131,7 +134,8 @@ export default function LeadPipeline({ initialColumns }: { initialColumns: Pipel
       <div className="admin-pipeline-items">{column.leads.map(lead => <article className={`admin-pipeline-lead${draggingId === lead.id ? " is-dragging" : ""}`} key={lead.id}
         onPointerDown={event => pointerDown(event, lead)}>
         <span className="admin-drag-handle" title="Drag to another stage" aria-hidden="true">⋮⋮</span>
-        <Link className="admin-pipeline-lead-link" href={`/admin/leads/${lead.id}`}>{lead.name}</Link>
+        <Link className="admin-pipeline-lead-link" href={`/admin/leads/${lead.id}`} draggable={false}
+          onClick={event => { if (justDragged.current) event.preventDefault(); }}>{lead.name}</Link>
         <span>{lead.interest || lead.email || lead.phone || "Offline lead"}</span>
         <small>{lead.follow_up_at ? `Follow up ${date(lead.follow_up_at)}` : lead.tour_at ? `Tour ${date(lead.tour_at)}` : `Added ${date(lead.created_at)}`}</small>
         <label className="admin-pipeline-move-label">Move to
