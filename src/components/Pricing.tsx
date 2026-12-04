@@ -6,7 +6,7 @@ const plans = [
   {
     name: "Day Pass",
     tagline: "Try before you commit",
-    price: "₹400",
+    price: "₹499",
     period: "/day",
     color: "#6b7280",
     popular: false,
@@ -17,7 +17,7 @@ const plans = [
   {
     name: "Flexi Desk",
     tagline: "Work your way",
-    price: "₹5,000",
+    price: "₹4,999",
     period: "/month",
     color: "#2d9e7e",
     popular: false,
@@ -28,7 +28,7 @@ const plans = [
   {
     name: "Dedicated Desk",
     tagline: "Your permanent seat",
-    price: "₹6,000",
+    price: "₹5,999",
     period: "/month",
     color: "#c9a84c",
     popular: true,
@@ -39,7 +39,7 @@ const plans = [
   {
     name: "Private Cabin",
     tagline: "For focused teams",
-    price: "₹6,500",
+    price: "₹6,499",
     period: "/month",
     color: "#9b59b6",
     popular: false,
@@ -50,7 +50,7 @@ const plans = [
   {
     name: "Virtual Office",
     tagline: "Prestigious address, zero rent",
-    price: "₹1,199",
+    price: "₹1,499",
     period: "/month",
     color: "#e67e22",
     popular: false,
