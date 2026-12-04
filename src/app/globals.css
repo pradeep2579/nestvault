@@ -47,6 +47,15 @@ body {
   letter-spacing: -0.025em;
 }
 
+/* Prices: clean sans-serif with even, lining numerals (Georgia's old-style digits sit unevenly on the line). */
+.price-figure {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
 /* Inline heading override — when clamp is set inline but needs display font */
 .heading-serif {
   font-family: Georgia, 'Times New Roman', serif;

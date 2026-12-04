@@ -129,7 +129,7 @@ export default function Pricing() {
               </div>
 
               <div style={{ marginBottom: "1.75rem" }}>
-                <span className="font-display" style={{ fontSize: "clamp(1.8rem,3.5vw,2.5rem)", fontWeight: 700, color }}>{price}</span>
+                <span className="price-figure" style={{ fontSize: "clamp(1.8rem,3.5vw,2.5rem)", fontWeight: 600, color }}>{price}</span>
                 <span style={{ fontFamily: "-apple-system,sans-serif", fontSize: "0.8rem", color: "rgba(255,255,255,0.3)", marginLeft: "0.25rem" }}>{period}</span>
               </div>
 
